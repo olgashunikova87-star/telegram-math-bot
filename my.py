@@ -1,32 +1,32 @@
 import os
 import logging
 from telegram import Update
-from telegram.ext import Application, MessageHandler, filters, ContextTypes
+from telegram.ext import Application, MessageHandler, filters, ContextTypes, CommandHandler
 
-# ---- НАСТРОЙКИ ----
-# Токен будет передан через переменную окружения
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
-# Включаем логирование для отслеживания состояния бота
 logging.basicConfig(level=logging.INFO)
-# --------------------
 
-# --- ФУНКЦИЯ-ОБРАБОТЧИК ---
-async def handle_message(update: Update, context: ContextTypes.DEFAULT_TYPE):
+# При команде /start
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "📸 Привет! Отправь мне фотографию решения задачи.\n"
+        "Я принимаю только фото. Спасибо!"
+    )
+
+# Если прислали фото
+async def handle_photo(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user = update.effective_user
-    # Проверяем, что пользователь прислал именно фото
-    if update.message.photo:
-        await update.message.reply_text(f"✅ {user.first_name}, ваша работа принята! Я проверю её позже.")
-    else:
-        await update.message.reply_text("📸 Пожалуйста, отправь решение в виде фотографии.")
-# --------------------------
+    await update.message.reply_text(f"✅ {user.first_name}, твоя работа получена! Учитель проверит позже.")
 
-# --- ТОЧКА ВХОДА ДЛЯ ЗАПУСКА ---
+# Если прислали что-то другое (текст, видео, файл и т.д.)
+async def handle_other(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text("❌ Пожалуйста, отправь именно **фотографию** решения. Другие форматы не принимаются.")
+
 def main():
-    # Создаем экземпляр приложения
     app = Application.builder().token(BOT_TOKEN).build()
-    # Добавляем обработчик сообщений, который будет реагировать на фото
-    app.add_handler(MessageHandler(filters.PHOTO, handle_message))
-    # Запускаем бота в режиме Long Polling
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(MessageHandler(filters.PHOTO, handle_photo))
+    app.add_handler(MessageHandler(filters.ALL, handle_other))  # все остальные сообщения
     app.run_polling()
 
 if __name__ == "__main__":
